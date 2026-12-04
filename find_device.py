@@ -11,23 +11,43 @@ logger = logging.getLogger("qr_logger")
 logger.setLevel(logging.INFO)
 journal_handler = JournalHandler()
 
+QR_DEVICE_NAME_SUBSTRINGS = (
+    "TMC HIDKeyBoard",
+    "Megahunt",
+    "YOKO HID GUM",
+    "WCM HIDKeyBoard",
+    "BARCODE SCANNER Keyboard Interface",
+)
+QR_USB_IDS = {(0xFFFF, 0x0035)}
+
+
+def _usb_id(device):
+    info = getattr(device, "info", None)
+    vendor = getattr(info, "vendor", getattr(device, "vendor", None))
+    product = getattr(info, "product", getattr(device, "product", None))
+    try:
+        return int(vendor), int(product)
+    except (TypeError, ValueError):
+        return None
+
+
+def is_qr_device(device):
+    name = str(getattr(device, "name", ""))
+    return (
+        any(substring.lower() in name.lower() for substring in QR_DEVICE_NAME_SUBSTRINGS)
+        or _usb_id(device) in QR_USB_IDS
+    )
+
 
 def find_qr_devices():
     use_usb_hub = os.getenv("USE_USB_HUB", "True").lower() == "true"
-    device_name_substrings = [
-        "TMC HIDKeyBoard",
-        "Megahunt",
-        "YOKO HID GUM",
-        "TMC HIDKeyBoard",
-        "WCM HIDKeyBoard",
-    ]
     devices = [InputDevice(path) for path in list_devices()]
     found_devices = []
 
     for device in devices:
         logger.info(f"Device: {device.name}")
 
-        if any(name.lower() in device.name.lower() for name in device_name_substrings):
+        if is_qr_device(device):
             logger.info(f"Found device: {device}")
             is_extended = False if not use_usb_hub else is_usb_extended_device(device)
             if is_extended:
