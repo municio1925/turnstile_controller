@@ -70,15 +70,22 @@ USB readers remain the default. To test a GPIO Wiegand reader on one dedicated
 ODROID, configure its `.env` through the device advanced settings:
 
 ```dotenv
-READER_TYPE=wiegand
-WIEGAND_D0_PIN=<BCM GPIO line>
-WIEGAND_D1_PIN=<BCM GPIO line>
-WIEGAND_OUTPUT_MODE=raw
+QR_READER_SOURCE_A=gpio
+WIEGAND_D0_PIN_A=<gpiochip0 line>
+WIEGAND_D1_PIN_A=<gpiochip0 line>
+WIEGAND_OUTPUT_MODE_A=raw
 ```
 
-The controller logs the complete frame, parity-stripped data, and the standard
-26-bit facility/card representation. Keep `READER_TYPE=usb` on existing
-devices until the GPIO wiring and identifier mapping are verified.
+The pins are Linux GPIO line offsets on `gpiochip0`, not physical header or BCM
+numbers. Use the corresponding `_B` settings for direction B. USB remains the
+default, so an ordinary device needs no new settings. A mixed setup can use
+`QR_READER_SOURCE_A=usb` and `QR_READER_SOURCE_B=gpio`; two GPIO readers can
+configure both directions independently.
+
+For compatibility with the original opt-in Wiegand support, `READER_TYPE=wiegand`
+selects GPIO for every active direction that has no `QR_READER_SOURCE_A/B`, and
+the common `WIEGAND_D0_PIN`, `WIEGAND_D1_PIN`, and `WIEGAND_OUTPUT_MODE` values
+remain valid fallbacks. Direction-specific values take precedence.
 
 ## QR reader direction mapping
 

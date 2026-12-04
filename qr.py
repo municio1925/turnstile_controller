@@ -41,6 +41,8 @@ from qr_reader_assignment import (
     MODE_SERIAL,
     ReaderAssignmentError,
     env_value_is_set,
+    SOURCE_GPIO,
+    reader_source_for_direction,
     select_reader_for_direction,
 )
 from usb_diagnostics import record_component_state
@@ -55,7 +57,6 @@ sentry_sdk.init(
 
 load_dotenv()
 READER_TYPE = os.getenv("READER_TYPE", "usb").strip().lower()
-IS_WIEGAND_READER = READER_TYPE == "wiegand"
 
 
 # Odroid GPIO Compatibility Layer
@@ -173,6 +174,8 @@ def configure_direction_environment(direction, force_reader_refresh=False):
 
 
 DIRECTION = os.getenv("DIRECTION")
+READER_SOURCE = reader_source_for_direction(DIRECTION or "A", os.environ)
+IS_WIEGAND_READER = READER_SOURCE == SOURCE_GPIO
 try:
     configure_direction_environment(DIRECTION)
 except NoDeviceFoundError as exc:
@@ -225,12 +228,19 @@ RELAY_ON = GPIO.HIGH if RELAY_TRIGGER == "HIGH" else GPIO.LOW
 RELAY_OFF = GPIO.LOW if RELAY_TRIGGER == "HIGH" else GPIO.HIGH
 OPEN_N_TIMES = int(os.getenv("OPEN_N_TIMES", 1))
 IS_SERIAL_DEVICE = os.getenv("IS_SERIAL_DEVICE", "false").lower() == "true"
-WIEGAND_D0_PIN = os.getenv("WIEGAND_D0_PIN")
-WIEGAND_D1_PIN = os.getenv("WIEGAND_D1_PIN")
+def wiegand_setting(name, direction, default=None):
+    configured = os.getenv(f"{name}_{direction}")
+    if env_value_is_set(configured):
+        return configured
+    return os.getenv(name, default)
+
+
+WIEGAND_D0_PIN = wiegand_setting("WIEGAND_D0_PIN", DIRECTION or "A")
+WIEGAND_D1_PIN = wiegand_setting("WIEGAND_D1_PIN", DIRECTION or "A")
 WIEGAND_FRAME_TIMEOUT = float(os.getenv("WIEGAND_FRAME_TIMEOUT", "0.05"))
 WIEGAND_MIN_BITS = int(os.getenv("WIEGAND_MIN_BITS", "4"))
 WIEGAND_MAX_BITS = int(os.getenv("WIEGAND_MAX_BITS", "128"))
-WIEGAND_OUTPUT_MODE = os.getenv("WIEGAND_OUTPUT_MODE", "raw").strip().lower()
+WIEGAND_OUTPUT_MODE = str(wiegand_setting("WIEGAND_OUTPUT_MODE", DIRECTION or "A", "raw")).strip().lower()
 QR_RECONNECT_SLEEP_SECONDS = float(os.getenv("QR_RECONNECT_SLEEP_SECONDS", 1))
 OUTPUT_ENDIAN = os.getenv("OUTPUT_ENDIAN", "big")
 AS_HEX = os.getenv("AS_HEX", "false").lower() == "true"
@@ -819,9 +829,7 @@ async def serial_device_event_loop():
 async def wiegand_device_event_loop():
     """Read optional ODROID GPIO Wiegand input and reuse QR verification."""
     if WIEGAND_D0_PIN is None or WIEGAND_D1_PIN is None:
-        raise RuntimeError(
-            "READER_TYPE=wiegand requires WIEGAND_D0_PIN and WIEGAND_D1_PIN"
-        )
+        raise RuntimeError("GPIO QR reader requires WIEGAND_D0_PIN_<A/B> and WIEGAND_D1_PIN_<A/B>")
 
     reader = WiegandReader(
         WIEGAND_D0_PIN,

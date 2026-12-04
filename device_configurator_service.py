@@ -66,6 +66,8 @@ DEVICE_SETTINGS_SCHEMA = [
     ("MQTT_BROKER", "str", ""),
     ("PASSWORD", "str", ""),
     ("QR_ACTIVE_DIRECTIONS", "str", ""),
+    ("QR_READER_SOURCE_A", "str", "usb"),
+    ("QR_READER_SOURCE_B", "str", "usb"),
     ("QR_READER_MODE_A", "str", ""),
     ("QR_READER_MODE_B", "str", ""),
     ("RECORDING_DIR", "str", ""),
@@ -83,6 +85,19 @@ DEVICE_SETTINGS_SCHEMA = [
     ("USERNAME", "str", ""),
     ("USE_2_QR_READERS", "bool", False),
     ("USE_LCD", "int", 1),
+    ("READER_TYPE", "str", "usb"),
+    ("WIEGAND_D0_PIN", "str", ""),
+    ("WIEGAND_D1_PIN", "str", ""),
+    ("WIEGAND_OUTPUT_MODE", "str", "raw"),
+    ("WIEGAND_D0_PIN_A", "str", ""),
+    ("WIEGAND_D1_PIN_A", "str", ""),
+    ("WIEGAND_OUTPUT_MODE_A", "str", "raw"),
+    ("WIEGAND_D0_PIN_B", "str", ""),
+    ("WIEGAND_D1_PIN_B", "str", ""),
+    ("WIEGAND_OUTPUT_MODE_B", "str", "raw"),
+    ("WIEGAND_FRAME_TIMEOUT", "float", 0.05),
+    ("WIEGAND_MIN_BITS", "int", 4),
+    ("WIEGAND_MAX_BITS", "int", 128),
 ]
 
 QR_RUNTIME_SERVICES = ("qr_script_a", "qr_script_b")

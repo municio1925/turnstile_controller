@@ -8,6 +8,7 @@ from qr_reader_assignment import (
     ReaderAssignmentError,
     assign_readers_to_directions,
     configured_active_directions,
+    reader_source_for_direction,
 )
 
 
@@ -116,3 +117,22 @@ def test_explicit_mode_errors_when_reader_is_not_available():
             serial_devices=[],
             env={"QR_READER_MODE_A": "serial"},
         )
+
+
+def test_reader_source_defaults_to_usb():
+    assert reader_source_for_direction("A", {}) == "usb"
+
+
+def test_legacy_wiegand_selects_gpio_for_unconfigured_directions():
+    assert reader_source_for_direction("A", {"READER_TYPE": "wiegand"}) == "gpio"
+
+
+def test_direction_source_overrides_legacy_wiegand():
+    env = {"READER_TYPE": "wiegand", "QR_READER_SOURCE_B": "usb"}
+    assert reader_source_for_direction("A", env) == "gpio"
+    assert reader_source_for_direction("B", env) == "usb"
+
+
+def test_two_gpio_sources_do_not_require_usb_assignments():
+    assert reader_source_for_direction("A", {"QR_READER_SOURCE_A": "gpio"}) == "gpio"
+    assert reader_source_for_direction("B", {"QR_READER_SOURCE_B": "gpio"}) == "gpio"

@@ -6,6 +6,8 @@ MODE_AUTO = "auto"
 MODE_SERIAL = "serial"
 MODE_KEYBOARD = "keyboard"
 MODE_DISABLED = "disabled"
+SOURCE_USB = "usb"
+SOURCE_GPIO = "gpio"
 
 VALID_DIRECTIONS = ("A", "B")
 VALID_MODES = (MODE_AUTO, MODE_SERIAL, MODE_KEYBOARD, MODE_DISABLED)
@@ -87,6 +89,20 @@ def reader_mode_for_direction(direction, env=os.environ):
     return normalize_mode(
         env.get(f"QR_READER_MODE_{direction}") or env.get(f"QR_READER_TYPE_{direction}") or env.get("QR_READER_MODE")
     )
+
+
+def reader_source_for_direction(direction, env=os.environ):
+    """Return the physical reader source, preserving the legacy Wiegand flag."""
+    direction = normalize_direction(direction)
+    configured = env.get(f"QR_READER_SOURCE_{direction}") or env.get("QR_READER_SOURCE")
+    if configured is None or not str(configured).strip():
+        configured = SOURCE_GPIO if str(env.get("READER_TYPE", "usb")).strip().lower() == "wiegand" else SOURCE_USB
+    source = str(configured).strip().strip("\"'").lower()
+    if source not in (SOURCE_USB, SOURCE_GPIO):
+        raise ReaderAssignmentError(
+            f"Unsupported QR reader source {configured!r}. Use one of: usb, gpio."
+        )
+    return source
 
 
 def configured_active_directions(env=os.environ):
