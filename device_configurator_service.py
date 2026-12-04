@@ -412,6 +412,12 @@ def current_device_settings():
         if key == "CAMERA_ENABLED":
             continue
         raw_value = os.getenv(key)
+        if key in {"QR_READER_SOURCE_A", "QR_READER_SOURCE_B"} and (
+            raw_value is None or str(raw_value).strip().lower() in INVALID_ENV_VALUES
+        ):
+            # Keep the original opt-in Wiegand configuration visible to the UI
+            # until a per-direction source is explicitly configured.
+            default = "gpio" if os.getenv("READER_TYPE", "usb").strip().lower() == "wiegand" else "usb"
         if value_type == "bool":
             settings_payload[key] = parse_bool(raw_value, default)
         elif value_type == "int":

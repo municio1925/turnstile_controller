@@ -313,6 +313,30 @@ def test_current_device_settings_reports_camera_source_and_rtsp_url(monkeypatch)
     assert settings["CAMERA_RTSP_URL"] == "rtsp://camera.example/media/video1"
 
 
+def test_current_device_settings_preserves_legacy_wiegand_source_defaults(monkeypatch):
+    monkeypatch.setenv("READER_TYPE", "wiegand")
+    monkeypatch.delenv("QR_READER_SOURCE_A", raising=False)
+    monkeypatch.delenv("QR_READER_SOURCE_B", raising=False)
+    monkeypatch.setattr(device_configurator_service, "current_camera_services", lambda: [])
+
+    settings = device_configurator_service.current_device_settings()
+
+    assert settings["QR_READER_SOURCE_A"] == "gpio"
+    assert settings["QR_READER_SOURCE_B"] == "gpio"
+
+
+def test_current_device_settings_keeps_usb_default(monkeypatch):
+    monkeypatch.delenv("READER_TYPE", raising=False)
+    monkeypatch.delenv("QR_READER_SOURCE_A", raising=False)
+    monkeypatch.delenv("QR_READER_SOURCE_B", raising=False)
+    monkeypatch.setattr(device_configurator_service, "current_camera_services", lambda: [])
+
+    settings = device_configurator_service.current_device_settings()
+
+    assert settings["QR_READER_SOURCE_A"] == "usb"
+    assert settings["QR_READER_SOURCE_B"] == "usb"
+
+
 def test_reconcile_qr_services_enables_only_configured_direction(monkeypatch):
     calls = []
     restart_calls = []
